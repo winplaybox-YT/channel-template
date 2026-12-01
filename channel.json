@@ -1,0 +1,14 @@
+{
+  "$comment": "The only file that differs between channel repos (plus content/posts). Written by `npm run init`; super admin Add channel runs the same script.",
+  "id": "example-channel",
+  "name": "Example Channel",
+  "youtubeHandle": "@ExampleChannel",
+  "language": "hi",
+  "categoryId": "22",
+  "style": "neon-arcade",
+  "startDate": "2099-01-01",
+  "slots": ["19:00"],
+  "maxSeconds": 60,
+  "platforms": { "youtube": true, "meta": false, "pinterest": false },
+  "secrets": { "youtube": "YT_TOKEN_EXAMPLE_CHANNEL", "meta": "META_EXAMPLE_CHANNEL", "pinterest": "PINTEREST_EXAMPLE_CHANNEL" }
+}
