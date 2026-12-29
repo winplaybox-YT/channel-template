@@ -1,0 +1,136 @@
+name: init
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Channel id
+        required: true
+        type: string
+      name:
+        description: Channel name
+        required: true
+        type: string
+      handle:
+        description: YouTube handle
+        required: true
+        type: string
+      language:
+        description: Language code
+        required: true
+        type: string
+      style:
+        description: Style id
+        required: true
+        type: string
+      start:
+        description: First post date (YYYY-MM-DD)
+        required: true
+        type: string
+      slots:
+        description: Comma-separated IST posting times (HH:MM)
+        required: true
+        type: string
+      meta:
+        description: Enable Meta
+        required: false
+        default: false
+        type: boolean
+      pinterest:
+        description: Enable Pinterest
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: write
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHANNEL_ID: ${{ inputs.id }}
+      CHANNEL_NAME: ${{ inputs.name }}
+      CHANNEL_HANDLE: ${{ inputs.handle }}
+      CHANNEL_LANGUAGE: ${{ inputs.language }}
+      CHANNEL_STYLE: ${{ inputs.style }}
+      CHANNEL_START: ${{ inputs.start }}
+      CHANNEL_SLOTS: ${{ inputs.slots }}
+      CHANNEL_META: ${{ inputs.meta }}
+      CHANNEL_PINTEREST: ${{ inputs.pinterest }}
+      TARGET_REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - id: validate
+        name: Validate inputs and check idempotency
+        run: |
+          set -euo pipefail
+          [[ "$CHANNEL_ID" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] && (( ${#CHANNEL_ID} <= 40 )) || {
+            echo "Invalid channel id" >&2
+            exit 1
+          }
+          [[ "$CHANNEL_HANDLE" =~ ^@[A-Za-z0-9._-]{3,30}$ ]] || {
+            echo "Invalid channel handle" >&2
+            exit 1
+          }
+          [[ "$CHANNEL_START" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || {
+            echo "Invalid start date" >&2
+            exit 1
+          }
+          [[ "$CHANNEL_SLOTS" =~ ^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$ ]] || {
+            echo "Invalid posting slots" >&2
+            exit 1
+          }
+          [[ "$CHANNEL_LANGUAGE" =~ ^[a-z]{2,3}$ ]] || {
+            echo "Invalid language code" >&2
+            exit 1
+          }
+          [[ "$TARGET_REPOSITORY" != "winplaybox-YT/channel-template" ]] || {
+            echo "The initialization workflow cannot run in channel-template" >&2
+            exit 1
+          }
+          if ! remote_branch="$(git ls-remote --heads origin "refs/heads/init/$CHANNEL_ID")"; then
+            echo "Could not check for an existing initialization branch" >&2
+            exit 1
+          fi
+          if [[ -n "$remote_branch" ]]; then
+            echo "Branch init/$CHANNEL_ID already exists; leaving it unchanged."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.validate.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.validate.outputs.skip != 'true'
+        name: Initialize channel
+        run: |
+          set -euo pipefail
+          args=(
+            --id "$CHANNEL_ID"
+            --name "$CHANNEL_NAME"
+            --handle "$CHANNEL_HANDLE"
+            --language "$CHANNEL_LANGUAGE"
+            --style "$CHANNEL_STYLE"
+            --start "$CHANNEL_START"
+            --slots "$CHANNEL_SLOTS"
+          )
+          [[ "$CHANNEL_META" == "true" ]] && args+=(--meta)
+          [[ "$CHANNEL_PINTEREST" == "true" ]] && args+=(--pinterest)
+          npm run init -- "${args[@]}"
+      - if: steps.validate.outputs.skip != 'true'
+        run: npm run lint && npm run test:public
+      - if: steps.validate.outputs.skip != 'true'
+        name: Commit and push initialization branch
+        run: |
+          set -euo pipefail
+          branch="init/$CHANNEL_ID"
+          git switch --create "$branch"
+          git add -- channel.json src/style.ts versions.json package.json README.md
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore: initialize channel-$CHANNEL_ID"
+          git push origin "HEAD:refs/heads/$branch"

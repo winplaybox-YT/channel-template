@@ -12,6 +12,8 @@ Template for every Winplaybox channel repo. Every channel repo has the same file
 4. Add the org secret named in `channel.json` (`secrets.youtube`, and `secrets.meta` only with `--meta`).
 5. Add the channel to `registry.json` in [ecosystem-hub](https://github.com/winplaybox-YT/ecosystem-hub) with status `shadow`.
 
+Creator Studio's super-admin **Add channel** automates steps 1, 2, and 5; posts and org secrets still need to be added.
+
 It starts **dry**: it renders and checks every due slot but uploads nothing. It goes live only after the gates in
 ecosystem-hub pass (voice, 7-day dry run, shared ledger, upload and switch).
 
@@ -38,6 +40,7 @@ A post file:
 | Workflow | When | Secrets | What |
 |---|---|---|---|
 | `ci.yml` | PR, push | none | Lint, config/schedule/content/init tests |
+| `init.yml` | manual (`workflow_dispatch`) | none | Validates inputs and initializes a channel on `init/<id>` |
 | `verify.yml` | daily, manual | `WINPLAYBOX_PRIVATE_TOKEN` | Typecheck, all tests, buffer check (`vars.BUFFER_MIN_DAYS`, default 3) |
 | `publish.yml` | hourly, manual | `WINPLAYBOX_PRIVATE_TOKEN` | Renders + QAs the slots due in 30-90 min. Fails unless `PUBLISH_MODE=dry` |
 
