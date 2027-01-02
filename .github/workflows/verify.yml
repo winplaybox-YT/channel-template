@@ -24,15 +24,18 @@ jobs:
       - uses: winplaybox-YT/video-actions/private-package@17c7155922930bc35adce633e2d0c17663d7645a
         id: core
         with: { repo: winplaybox-YT/video-core, ref: "${{ steps.v.outputs.core }}", token: "${{ secrets.WINPLAYBOX_PRIVATE_TOKEN }}" }
-      - name: Build style against the pinned core
+      - name: Fetch the style (package scripts never see the token)
         run: |
           git -c advice.detachedHead=false clone -q --no-checkout "https://x-access-token:${TOKEN}@github.com/${{ steps.v.outputs.style_repo }}.git" .private/style
-          cd .private/style && git checkout -q "${{ steps.v.outputs.style_ref }}" && npm ci --no-audit --no-fund --silent
+          cd .private/style && git checkout -q "${{ steps.v.outputs.style_ref }}" && git remote remove origin
+        env:
+          TOKEN: ${{ secrets.WINPLAYBOX_PRIVATE_TOKEN }}
+      - name: Build style against the pinned core
+        run: |
+          cd .private/style && npm ci --no-audit --no-fund --silent
           npm install --no-save --no-audit --no-fund --silent "${{ steps.core.outputs.tarball }}" && npm run build >/dev/null
           echo "STYLE_TGZ=$RUNNER_TEMP/$(npm pack --silent --pack-destination "$RUNNER_TEMP")" >> "$GITHUB_ENV"
           cd "$GITHUB_WORKSPACE" && rm -rf .private
-        env:
-          TOKEN: ${{ secrets.WINPLAYBOX_PRIVATE_TOKEN }}
       - run: |
           npm install --no-save --no-audit --no-fund --silent "${{ steps.core.outputs.tarball }}" "$STYLE_TGZ"
           npx video-core-assets public >/dev/null
