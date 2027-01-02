@@ -27,6 +27,8 @@ ecosystem-hub pass (voice, 7-day dry run, shared ledger, upload and switch).
 | `src/schedule.ts` | Post n ↔ date + slot, publish time, due window |
 | `src/content.ts` | Loads a post (fails closed when missing or invalid) and computes the buffer |
 | `src/qa.ts` | Pre-publish checks: YouTube metadata limits, codec, 1080x1920, duration |
+| `docs/GROWTH.md` | How to pick topics, write hooks and read the numbers |
+| `src/growth.ts` | Tips from that guide for written posts (`npm run growth`), never blocking |
 
 A post file:
 
@@ -52,5 +54,6 @@ Logs are public: the private-code steps print only pass/fail. Reproduce failures
 npm ci && npm run private   # packs ../video-core and ../style-<name>
 npm run check               # typecheck, lint, tests
 npm run buffer              # {"lastWritten":…,"coveredThrough":…,"daysAhead":…}
+npm run growth              # tips on hooks, titles and hashtags
 npx tsx scripts/post.ts --n 1
 ```
